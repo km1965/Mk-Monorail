@@ -132,6 +132,8 @@ Détails : [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 L'exécutable est généré dans `dist/MED/`. Vérifier que `med/ui/style.qss` et le guide sont bien embarqués.
 
+Un build Windows est déjà présent dans `dist/MED/MED.exe` (non signé). Il a été testé en démarrage hors écran ; la signature code signing et le test sur poste vierge restent à faire.
+
 ---
 
 ## 7. Licence et responsabilité

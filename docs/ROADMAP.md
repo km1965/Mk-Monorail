@@ -38,12 +38,15 @@ Légende : ✅ livré et testé · 🔶 implémenté mais partiel/non certifié 
 
 ## Phase 7 — Validation 🔶
 - ✅ Tests unitaires du solveur (analytique), combinaisons, moteur, exports, SQLite.
+- ✅ Test de démarrage de l'interface PySide6 en mode hors écran (21 tests au total).
 - ⬜ Campagne de comparaison systématique avec notes de calcul de référence validées.
 - ⬜ Revue indépendante des formules et des références normatives.
 
-## Phase 8 — Version exécutable ⬜
-- Instructions PyInstaller dans le README.
-- ⬜ Build signé et test sur poste vierge.
+## Phase 8 — Version exécutable 🔶
+- ✅ Spec PyInstaller (`med.spec`) et build Windows généré dans `dist/MED/`.
+- ✅ Test de démarrage de l'exécutable en mode hors écran.
+- ⬜ Build signé (code signing) et test sur poste vierge.
+- ⬜ Installation MSI / programme d'installation.
 
 ## Priorités suivantes proposées
 1. Calcul détaillé des assemblages boulonnés/soudés (EN 1993-1-8) avec tests.
