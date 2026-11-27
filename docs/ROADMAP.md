@@ -9,9 +9,8 @@ Ces décisions sont des **données d'entrée et des responsabilités**, pas des 
 1. **Catalogues** : l'utilisateur fournit les fiches catalogue. MED n'invente aucune propriété de profilé. L'import CSV existe déjà ; le passage à `verified=True` est une confirmation explicite de l'utilisateur, avec source renseignée.
 2. **Maroc / annexes** : le Maroc suit la normalisation française (annexes régionales France) comme base. Seules les **zones territoriales** — sismicité, vent, neige, température et **topographie** — et tout ce qui en découle sont à fournir puis à confirmer pour le site. Champs correspondants : `RegulatorySettings.territory`, `base_annex`, `territorial_zones`, `zones_confirmed`.
 3. **Coefficients dynamiques** : l'utilisateur est responsable de leurs valeurs et de leur justification. Le **BCT** (bureau de contrôle technique) vérifie et confirme ou rejette (`DynamicLoadFactors.bct_confirmation` = `True` / `False` / en attente). Sans visa BCT confirmé, aucune vérification acier n'est `CONFORME`.
-4. **Béton** : deux références sont prévues dans la demande de base :
-   - **EC 2 / EN 1992-1-1 — Calcul des structures en béton armé — annexes régionales France** (référence principale, déjà implémentée sous forme simplifiée) ;
-   - **BAEL 91 modifié 99** (référence secondaire, déclarable). Les règles BAEL n'étant pas implémentées dans MED, le choix BAEL produit des vérifications `NON VÉRIFIÉ` et un avertissement explicite, jamais une conformité revendiquée.
+4. **Béton** : **EC 2 / EN 1992-1-1 — Calcul des structures en béton armé — annexes régionales France** est la référence principale et suffisante pour la demande de base. Il constitue l'évolution européenne des règles françaises type BAEL : le vérifier selon EC 2 revient à appliquer cet héritage avec les évolutions Eurocodes. **BAEL 91 modifié 99** n'est donc pas un calcul parallèle à refaire par défaut ; il reste sélectionnable uniquement pour un cas contractuel ou un ouvrage existant qui l'impose explicitement. Ses règles n'étant pas implémentées dans MED, ce choix produit des vérifications `NON VÉRIFIÉ` et un avertissement, jamais une conformité revendiquée.
+   - ⚠️ L'équivalence est **conceptuelle**, pas clause par clause : coefficients partiels, combinaisons EN 1990 et dispositions constructives peuvent différer. MED ne déclare jamais « conforme BAEL » à partir d'un calcul EC 2 sans confirmation du bureau d'études.
 
 > Le registre des références est dans `med/core/codes.py`. Toute référence non vérifiée est signalée `[texte integral non verifie]`.
 
@@ -67,7 +66,7 @@ Ces décisions sont des **données d'entrée et des responsabilités**, pas des 
 ## Priorités suivantes proposées
 1. **Catalogues fournis par l'utilisateur** : import des fiches réelles et activation documentée de `verified=True` sans valeur inventée.
 2. **Zones territoriales Maroc** : formulaire dédié (sismicité, vent, neige, température, topographie) et arrêté/confirmation BCT ; dérivation explicitée des paramètres qui en dépendent.
-3. **Règles BAEL 91 modifié 99** : implémentation séparée, références exactes à fournir par l'utilisateur ; jusqu'alors statut `NON VÉRIFIÉ` maintenu.
+3. **BAEL 91 modifié 99 (uniquement si imposé contractuellement)** : aucune implémentation parallèle prévue par défaut ; EC 2 + annexes régionales France couvre le besoin de base. Si un projet exige le BAEL, fournir les textes et définir les écarts à traiter ; le statut `NON VÉRIFIÉ` est maintenu jusque-là.
 4. Module d'ancrage certifié : saisie des résistances ETA et vérification complète EN 1992-4.
 5. Calcul détaillé des assemblages boulonnés/soudés (EN 1993-1-8) avec tests.
 6. Classes de section 1–4 et voilement local (EN 1993-1-5), déversement.

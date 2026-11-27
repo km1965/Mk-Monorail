@@ -95,7 +95,7 @@ REFERENCE_REGISTRY: dict[str, RegulatoryReference] = {
         title="Eurocode 2 - Calcul des structures en beton arme - Regles generales et regles pour les batiments",
         scope="Poteaux en beton arme, flexion composée, cisaillement ; annexes regionales francaises",
         clause="5 / 6",
-        note="Present dans la demande de base. Verifications locales au droit de la fixation non couvertes automatiquement.",
+        note="Reference principale de la demande de base : evolution europeenne des regles francaises type BAEL. Verifications locales au droit de la fixation non couvertes automatiquement.",
     ),
     "EN1992-4": RegulatoryReference(
         code="EN 1992-4",
@@ -137,7 +137,7 @@ REFERENCE_REGISTRY: dict[str, RegulatoryReference] = {
         title="Regles techniques de conception et de calcul des ouvrages et constructions en beton arme",
         scope="Calcul des poteaux en beton arme selon les regles francaises anterieures aux Eurocodes",
         clause="—",
-        note="Regles BAEL non implementees dans MED : verifications marquees NON VERIFIE. Texte integral non verifie.",
+        note="Reference historique, a n'utiliser que si imposee contractuellement ; EC 2 + annexes regionales France en est l'evolution europeenne pour la demande de base. Regles BAEL non implementees : NON VERIFIE. Texte integral non verifie.",
     ),
     "FEM": RegulatoryReference(
         code="FEM 1.001",
