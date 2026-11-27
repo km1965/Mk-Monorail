@@ -6,7 +6,7 @@ Logiciel Python de **calcul, dimensionnement et vérification des monorails indu
 
 ---
 
-## 1. État actuel (version 0.1.0 — base fonctionnelle)
+## 1. État actuel (version 0.1.1 — base fonctionnelle)
 
 La base livrée contient réellement :
 
@@ -24,6 +24,8 @@ La base livrée contient réellement :
 | Tests | `pytest` sur le solveur (cas analytiques), combinaisons, moteur, exports, base de données |
 
 **Non encore implémenté / explicitement dégradé** (voir [feuille de route](docs/ROADMAP.md)) : calcul détaillé boulons/soudures, résistances certifiées d'ancrages, vérification EN 1993-6 complète, classes de section 1 à 4, voilement local, vue 3D, seconde ordre des poteaux. Ces points sont signalés `NON VÉRIFIÉ` ou `DONNÉES INSUFFISANTES`, jamais `CONFORME`.
+
+**Nouveauté 0.1.1 — cadrage métier** : visa BCT obligatoire pour les coefficients dynamiques, zones territoriales marocaines (sismicité, vent, neige, température, topographie) à confirmer, catalogues fournis par l'utilisateur, sélection EC 2 / EN 1992-1-1 + annexes régionales France ou BAEL 91 modifié 99 (déclaratif, non implémenté).
 
 ---
 
