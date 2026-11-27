@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction, QCloseEvent
+from PySide6.QtGui import QAction, QCloseEvent, QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -44,6 +45,17 @@ from med.reports.xlsx_report import generate_xlsx
 from med.ui.model_view import ModelView
 from med.ui.panels import DashboardWidget, PropertyPanel, ResultsTable, TreePanel
 from med.viz.plots import plot_diagrams, plot_envelope, plot_model, save_figure
+
+
+def resource_path(relative: str) -> Path:
+    """Résout une ressource embarquée PyInstaller ou présente dans le dépôt."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
+    return base / relative
+
+
+def application_icon() -> QIcon:
+    """Icône MED avec monogramme MK, utilisable en fenêtre et sur Windows."""
+    return QIcon(str(resource_path("assets/med_icon.png")))
 
 
 class SettingsDialog(QDialog):
@@ -195,6 +207,7 @@ class MainWindow(QMainWindow):
         self.dirty = False
         self.output_dir = Path("med_output")
         self.setWindowTitle(f"{med.APP_NAME} v{med.__version__}")
+        self.setWindowIcon(application_icon())
         self.resize(1500, 900)
         self._build_ui()
         self._build_actions()
@@ -545,7 +558,7 @@ class MainWindow(QMainWindow):
         )
 
     def show_guide(self) -> None:
-        guide = Path(__file__).resolve().parents[2] / "docs" / "GUIDE_UTILISATEUR.md"
+        guide = resource_path("docs/GUIDE_UTILISATEUR.md")
         if not guide.exists():
             QMessageBox.information(self, "Guide", "Guide utilisateur introuvable (docs/GUIDE_UTILISATEUR.md).")
             return
@@ -574,6 +587,7 @@ class MainWindow(QMainWindow):
 def main() -> int:
     app = QApplication([])
     app.setApplicationName(med.APP_NAME)
+    app.setWindowIcon(application_icon())
     window = MainWindow()
     window.show()
     return app.exec()

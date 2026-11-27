@@ -10,6 +10,7 @@ from PyInstaller.utils.hooks import collect_data_files
 datas = collect_data_files("matplotlib", includes=["mpl-data/**/*"])
 datas += [("med/ui/style.qss", "med/ui"), ("docs/GUIDE_UTILISATEUR.md", "docs")]
 datas += [("docs/ARCHITECTURE.md", "docs"), ("docs/ROADMAP.md", "docs")]
+datas += [("assets/med_icon.png", "assets"), ("assets/med_icon.ico", "assets"), ("assets/med_icon.svg", "assets")]
 
 hiddenimports = [
     "matplotlib.backends.backend_qtagg",
@@ -39,6 +40,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="MED",
+    icon="assets/med_icon.ico",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

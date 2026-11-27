@@ -13,6 +13,7 @@
 ```
 Mk-Monorail/
 ├─ run_med.py, requirements.txt, requirements-dev.txt, README.md
+├─ assets/ ( med_icon.svg, med_icon.png, med_icon.ico, build_icon.py )
 ├─ docs/ ( ARCHITECTURE.md, ROADMAP.md, GUIDE_UTILISATEUR.md )
 ├─ med/
 │  ├─ __init__.py, __main__.py

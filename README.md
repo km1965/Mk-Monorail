@@ -71,6 +71,16 @@ Pour le développement et la génération de l'exécutable :
 
 Ce script génère dans `med_output/` : une note de calcul DOCX, un classeur XLSX 15 feuilles et les graphiques PNG/PDF du projet de démonstration.
 
+### Icône de l'application
+
+L'icône MED est un monogramme **MK** dessiné localement (fond bleu acier, cadre hexagonal, rail ambre) :
+
+```powershell
+.\.venv\Scripts\python.exe assets\build_icon.py
+```
+
+Fichiers produits dans `assets/` : `med_icon.svg` (source vectorielle), `med_icon.png`, `med_icon_256.png` et `med_icon.ico` (7 tailles, 16 à 256 px). L'ICO est intégrée à l'exécutable Windows ; le PNG est utilisé comme icône de fenêtre.
+
 ---
 
 ## 3. Utilisation rapide

@@ -24,6 +24,7 @@ def test_main_window_starts_and_calculates(app: QApplication, tmp_path: Path) ->
     window = MainWindow(str(tmp_path / "gui.sqlite3"))
     try:
         assert window.windowTitle().startswith("MONORAIL ENGINEERING DESIGN")
+        assert not window.windowIcon().isNull()
         assert window.tabs.count() == 5
         window.run_calculation()
         assert window.report is not None
