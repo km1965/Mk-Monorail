@@ -1,0 +1,1 @@
+"""Tests automates MED."""

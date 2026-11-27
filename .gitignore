@@ -1,0 +1,23 @@
+# Environnement et caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Résultats générés
+med_output/
+med_projects.sqlite3
+*.sqlite3-journal
+
+# PyInstaller
+build/
+dist/
+*.spec.bak
+
+# Éditeurs / système
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
