@@ -148,4 +148,6 @@ Un build Windows est déjà présent dans `dist/MED/MED.exe` (non signé). Il a 
 
 ## 7. Licence et responsabilité
 
-Logiciel destiné à un usage professionnel sous la responsabilité de l'utilisateur. Aucune valeur réglementaire n'est inventée par le programme : toute donnée non justifiée est signalée.
+Licence **MIT** — voir [LICENSE](LICENSE). Copyright © 2026 Mostafa Karim Soussi (km1965).
+
+Logiciel destiné à un usage professionnel sous la responsabilité de l'utilisateur. Aucune valeur réglementaire n'est inventée par le programme : toute donnée non justifiée est signalée. La licence MIT ne retire pas l'obligation de validation finale par un ingénieur structure compétent.
