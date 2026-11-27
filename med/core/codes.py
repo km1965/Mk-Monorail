@@ -51,7 +51,7 @@ REFERENCE_REGISTRY: dict[str, RegulatoryReference] = {
         scope="Resistance des sections en acier",
         clause="6.2.5",
         equation="(6.12)",
-        note="M_Rd = W_el * fy / gamma_M0 pour une section de classe 1/2.",
+        note="Referentiel metallique exige au Maroc par les MO/BCT. M_Rd = W_el * fy / gamma_M0 pour une section de classe 1/2.",
     ),
     "EN1993-1-1-6.2.6": RegulatoryReference(
         code="EN 1993-1-1",
@@ -138,6 +138,13 @@ REFERENCE_REGISTRY: dict[str, RegulatoryReference] = {
         scope="Calcul des poteaux en beton arme selon les regles francaises anterieures aux Eurocodes",
         clause="—",
         note="Reference historique, a n'utiliser que si imposee contractuellement ; EC 2 + annexes regionales France en est l'evolution europeenne pour la demande de base. Regles BAEL non implementees : NON VERIFIE. Texte integral non verifie.",
+    ),
+    "CM_HISTORIQUE": RegulatoryReference(
+        code="Regles CM - charpente metallique (historique)",
+        title="Regles francaises de calcul des structures metalliques anterieures aux Eurocodes",
+        scope="Charpente metallique : reference historique, plus exigee par les MO/BCT marocains",
+        clause="—",
+        note="Reference historique non implementee dans MED. Le referentiel applique est EC 3 / EN 1993-1-1 (et EN 1993-6 pour les chemins de roulement). Texte integral non verifie.",
     ),
     "FEM": RegulatoryReference(
         code="FEM 1.001",

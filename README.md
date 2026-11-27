@@ -127,7 +127,7 @@ Détails : [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Combinaisons : coefficients `gamma_G`, `gamma_Q`, `psi` **configurables** et confirmés explicitement par projet.
 - Coefficients dynamiques : **fournis par l'utilisateur** sous sa responsabilité, puis **vérifiés et confirmés par le BCT** (`bct_confirmation`) ; sans visa confirmé, les vérifications acier restent `NON VÉRIFIÉ`.
 - Profilés standards : valeurs préchargées **marquées non certifiées** ; importer le catalogue fourni par l'utilisateur et confirmer `verified=True` avec sa source.
-- Maroc : annexes régionales françaises comme base ; zones **sismique, vent, neige, température et topographie** à fournir puis confirmer (`territorial_zones`, `zones_confirmed`).
+- Maroc : annexes régionales françaises comme base ; zones **sismique, vent, neige, température et topographie** à fournir puis confirmer (`territorial_zones`, `zones_confirmed`). Les MO/BCT exigent les **Eurocodes** : EC 0/EC 1 pour les actions et combinaisons, EC 2 pour le béton, EC 3 pour la charpente métallique ; le BAEL et les anciennes normes CM sont historiques.
 - Béton : **EC 2 / EN 1992-1-1 (calcul des structures en béton armé) + annexes régionales France** est la référence de la demande de base : évolution européenne des règles BAEL. **BAEL 91 modifié 99** ne sert que si un contrat ou un ouvrage existant l'impose explicitement (déclaratif ; règles non implémentées → `NON VÉRIFIÉ`). Aucune équivalence clause par clause n'est revendiquée.
 - Références : uniquement celles du registre `med/core/codes.py`, avec clause et limitation « texte intégral non vérifié » lorsque c'est le cas.
 
