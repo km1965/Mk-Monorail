@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from med.core.enums import VerificationStatus
+from med.core.enums import ConcreteStandard, VerificationStatus
 from med.core.models import MonorailProject
 
 
@@ -226,6 +226,16 @@ class PropertyPanel(QScrollArea):
                 cracked,
                 cracked.currentIndexChanged,
             )
+            code = QComboBox()
+            code.addItems([item.value for item in ConcreteStandard])
+            code.setCurrentText(project.concrete.design_code.value)
+            form.addRow("Norme du béton", code)
+            self._register(
+                lambda: code.currentText(),
+                lambda v: setattr(project.concrete, "design_code", ConcreteStandard(v)),
+                code,
+                code.currentIndexChanged,
+            )
         elif category == "profil":
             section = project.section
             for label, attr in (("h [mm]", "h_mm"), ("b [mm]", "b_mm"), ("tw [mm]", "tw_mm"), ("tf [mm]", "tf_mm"),
@@ -257,6 +267,16 @@ class PropertyPanel(QScrollArea):
                 lambda v: setattr(d, "justifie", v == 0),
                 justified,
                 justified.currentIndexChanged,
+            )
+            bct = QComboBox()
+            bct.addItems(["Visa BCT en attente", "Confirmé par le BCT", "Rejeté par le BCT"])
+            bct.setCurrentIndex({None: 0, True: 1, False: 2}[d.bct_confirmation])
+            form.addRow("Contrôle BCT", bct)
+            self._register(
+                lambda: bct.currentIndex(),
+                lambda v: setattr(d, "bct_confirmation", {0: None, 1: True, 2: False}[v]),
+                bct,
+                bct.currentIndexChanged,
             )
         elif category == "combinaisons":
             for rule in project.regulatory.rules:

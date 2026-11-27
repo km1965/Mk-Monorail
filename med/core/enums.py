@@ -41,6 +41,13 @@ class AnchorType(str, Enum):
     PREINSTALLEE = "Ancrage preinstalle"
 
 
+class ConcreteStandard(str, Enum):
+    """Regles de calcul du beton retenues contractuellement."""
+
+    EC2_ANNFRA = "EC 2 + annexes régionales France"
+    BAEL91_MOD99 = "BAEL 91 modifie 99"
+
+
 class CombinationKind(str, Enum):
     ELU_FONDAMENTALE = "ELU fondamentale"
     ELS_CARACTERISTIQUE = "ELS caracteristique"

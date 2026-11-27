@@ -94,13 +94,19 @@ def generate_xlsx(project: MonorailProject, report: CalculationReport, path: str
         ["Bureau d'etudes", meta.design_office, "—"], ["Date", meta.date, "—"],
         ["Version", meta.version, "—"], ["Ingenieur", meta.engineer, "—"],
         ["Annexe nationale", project.regulatory.national_annex, "—"],
+        ["Territoire", project.regulatory.territory, "—"],
+        ["Base normative", project.regulatory.base_annex, "—"],
+        ["Zones territoriales", str(project.regulatory.territorial_zones), "—"],
+        ["Zones confirmees", "OUI" if project.regulatory.zones_confirmed else "NON", "—"],
+        ["Norme beton", project.concrete.design_code.value, "—"],
+        ["Visa BCT", str(project.dynamic.bct_confirmation), "—"],
         ["Statut global", report.overall_status.value, "—"],
         ["Empreinte projet", report.project_digest, "—"],
     ]
     _write_rows(ws, 5, rows, input_columns={2})
-    ws["A17"] = "Avertissement"
-    ws["A17"].font = Font(bold=True, color="C00000")
-    for idx, warning in enumerate(report.warnings, start=18):
+    warning_row = 5 + len(rows) + 2
+    ws.cell(row=warning_row, column=1, value="Avertissement").font = Font(bold=True, color="C00000")
+    for idx, warning in enumerate(report.warnings, start=warning_row + 1):
         ws.cell(row=idx, column=1, value=warning)
 
     # 2. Geometrie
@@ -134,6 +140,7 @@ def generate_xlsx(project: MonorailProject, report: CalculationReport, path: str
         ["Acier", "E", project.steel.E, "MPa", project.steel.source],
         ["Acier", "gamma_M0", project.steel.gamma_m0, "—", "A confirmer"],
         ["Beton", "Classe", project.concrete.name, "—", project.concrete.source],
+        ["Beton", "Norme", project.concrete.design_code.value, "—", project.concrete.design_code_source],
         ["Beton", "fck", project.concrete.fck, "MPa", project.concrete.source],
         ["Beton", "fcd", project.concrete.fcd, "MPa", "Calcule fck/gamma_c"],
         ["Armatures", "Nuance", project.reinforcement.name, "—", project.reinforcement.source],

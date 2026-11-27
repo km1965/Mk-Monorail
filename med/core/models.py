@@ -10,12 +10,13 @@ import hashlib
 import json
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from med.core.enums import (
     AnchorType,
     BracketType,
     CombinationKind,
+    ConcreteStandard,
     MonorailType,
     SupportKind,
 )
@@ -52,7 +53,17 @@ class ConcreteMaterial(BaseModel):
     exposure_class: str = "A ce confirmer"
     cover_mm: float = Field(30.0, ge=0, description="Enrobage [mm]")
     cracked: bool = Field(True, description="Beton fissure en zone d'ancrage")
+    design_code: ConcreteStandard = ConcreteStandard.EC2_ANNFRA
+    design_code_source: str = "A confirmer contractuellement"
     source: str = "Donnees utilisateur"
+
+    @field_validator("design_code", mode="before")
+    @classmethod
+    def _legacy_design_code(cls, value):
+        """Accepte l'ancien libelle lors de la relecture de projets JSON."""
+        if isinstance(value, str) and value.startswith("EC2 + annexe"):
+            return ConcreteStandard.EC2_ANNFRA
+        return value
 
     @property
     def fcd(self) -> float:
@@ -203,9 +214,11 @@ class VariableLoads(BaseModel):
 class DynamicLoadFactors(BaseModel):
     """Coefficients dynamiques : NEVER generes par le logiciel.
 
-    Chaque coefficient doit etre fourni par l'utilisateur avec sa justification
-    (norme applicable + caracteristiques reelles de l'appareil). Tant que
-    `justifie=False`, les verifications concernees restent NON VERIFIE.
+    Chaque coefficient est saisi sous la responsabilite de l'utilisateur, puis
+    verifie et confirme (ou rejete) par le bureau de controle technique (BCT).
+    `justifie` enregistre la justification fournie ; `bct_confirmation`
+    enregistre le visa BCT (None = en attente). Tant que le visa n'est pas
+    confirme, les verifications concernees restent NON VERIFIE.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -216,7 +229,11 @@ class DynamicLoadFactors(BaseModel):
     deplacement_chariot: Optional[float] = Field(None, gt=0)
     transversal: Optional[float] = Field(None, gt=0)
     longitudinal: Optional[float] = Field(None, gt=0)
-    justifie: bool = Field(False, description="Justification normative et constructeur fournie")
+    justifie: bool = Field(False, description="Justification fournie sous la responsabilite de l'utilisateur")
+    bct_confirmation: Optional[bool] = Field(
+        None, description="True = confirme par le BCT ; False = rejete par le BCT ; None = en attente"
+    )
+    bct_reference: str = Field("", description="Reference du visa ou rapport BCT")
     source: str = ""
 
     @property
@@ -247,8 +264,21 @@ class RegulatorySettings(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    national_annex: str = "Maroc - a confirmer"
+    national_annex: str = "Maroc - annexe francaise"
     edition: str = "A confirmer contractuellement"
+    territory: str = "Maroc"
+    base_annex: str = "France"
+    territorial_zones: dict[str, str] = Field(
+        default_factory=lambda: {
+            "sismicite": "",
+            "vent": "",
+            "neige": "",
+            "temperature": "",
+            "topographie": "",
+        },
+        description="Zones territoriales a fournir par le maitre d'ouvrage / le BCT",
+    )
+    zones_confirmed: bool = Field(False, description="Zones territoriales validees pour le projet")
     rules: list[CombinationRule] = Field(default_factory=list)
     notes: str = ""
 

@@ -2,6 +2,19 @@
 
 Légende : ✅ livré et testé · 🔶 implémenté mais partiel/non certifié · ⬜ à développer.
 
+## Décisions métier de l'utilisateur (cadrage)
+
+Ces décisions sont des **données d'entrée et des responsabilités**, pas des hypothèses prises par MED :
+
+1. **Catalogues** : l'utilisateur fournit les fiches catalogue. MED n'invente aucune propriété de profilé. L'import CSV existe déjà ; le passage à `verified=True` est une confirmation explicite de l'utilisateur, avec source renseignée.
+2. **Maroc / annexes** : le Maroc suit la normalisation française (annexes régionales France) comme base. Seules les **zones territoriales** — sismicité, vent, neige, température et **topographie** — et tout ce qui en découle sont à fournir puis à confirmer pour le site. Champs correspondants : `RegulatorySettings.territory`, `base_annex`, `territorial_zones`, `zones_confirmed`.
+3. **Coefficients dynamiques** : l'utilisateur est responsable de leurs valeurs et de leur justification. Le **BCT** (bureau de contrôle technique) vérifie et confirme ou rejette (`DynamicLoadFactors.bct_confirmation` = `True` / `False` / en attente). Sans visa BCT confirmé, aucune vérification acier n'est `CONFORME`.
+4. **Béton** : deux références sont prévues dans la demande de base :
+   - **EC 2 / EN 1992-1-1 — Calcul des structures en béton armé — annexes régionales France** (référence principale, déjà implémentée sous forme simplifiée) ;
+   - **BAEL 91 modifié 99** (référence secondaire, déclarable). Les règles BAEL n'étant pas implémentées dans MED, le choix BAEL produit des vérifications `NON VÉRIFIÉ` et un avertissement explicite, jamais une conformité revendiquée.
+
+> Le registre des références est dans `med/core/codes.py`. Toute référence non vérifiée est signalée `[texte integral non verifie]`.
+
 ## Phase 1 — Architecture ✅
 - Arborescence modulaire, modèle de données Pydantic, registre normatif, statuts de vérification.
 - Documentation d'architecture, convention de signes, stratégie de traçabilité.
@@ -21,6 +34,9 @@ Légende : ✅ livré et testé · 🔶 implémenté mais partiel/non certifié 
 ## Phase 4 — Moteur de calcul 🔶
 - ✅ Poutre EF 2D : N, V, M, T, flèche, rotations, réactions ; cas analytiques validés.
 - ✅ Combinaisons ELU/ELS configurables, coefficients confirmés explicitement.
+- ✅ Visa BCT intégré : `bct_confirmation` conditionne le passage à `CONFORME` des vérifications acier.
+- ✅ Territoire et zones : avertissement si le Maroc est déclaré sans zones sismique/vent/neige/température/topographie confirmées.
+- ✅ Norme béton sélectionnable : EC 2 + annexes régionales France (par défaut) ou BAEL 91 modifié 99 (déclaratif, `NON VÉRIFIÉ`).
 - ✅ Enveloppe mobile + raffinement par optimisation bornée.
 - ✅ Flexion, cisaillement, interaction, flèche (limites saisies).
 - 🔶 Consoles : efforts + flexion/cisaillement simplifiés ; plaques/raidisseurs = DONNÉES INSUFFISANTES.
@@ -49,13 +65,15 @@ Légende : ✅ livré et testé · 🔶 implémenté mais partiel/non certifié 
 - ⬜ Installation MSI / programme d'installation.
 
 ## Priorités suivantes proposées
-1. Calcul détaillé des assemblages boulonnés/soudés (EN 1993-1-8) avec tests.
-2. Modèle d'ancrage certifié : saisie des résistances ETA et vérification complète EN 1992-4.
-3. Classes de section 1–4 et voilement local (EN 1993-1-5), déversement.
-4. Vues transversale, en plan et 3D simplifiée.
-5. Module EN 1993-6 avec contrôle de domaine d'application.
-6. Gestion avancée des annexes nationales (Maroc) et éditions contractuelles.
-7. Interface de saisie tabulaire (pandas) pour travées/consoles multiples.
-8. Exécutable PyInstaller + installation MSI.
+1. **Catalogues fournis par l'utilisateur** : import des fiches réelles et activation documentée de `verified=True` sans valeur inventée.
+2. **Zones territoriales Maroc** : formulaire dédié (sismicité, vent, neige, température, topographie) et arrêté/confirmation BCT ; dérivation explicitée des paramètres qui en dépendent.
+3. **Règles BAEL 91 modifié 99** : implémentation séparée, références exactes à fournir par l'utilisateur ; jusqu'alors statut `NON VÉRIFIÉ` maintenu.
+4. Module d'ancrage certifié : saisie des résistances ETA et vérification complète EN 1992-4.
+5. Calcul détaillé des assemblages boulonnés/soudés (EN 1993-1-8) avec tests.
+6. Classes de section 1–4 et voilement local (EN 1993-1-5), déversement.
+7. Module EN 1993-6 avec contrôle de domaine d'application.
+8. Vues transversale, en plan et 3D simplifiée.
+9. Interface de saisie tabulaire (pandas) pour travées/consoles multiples.
+10. Installation MSI / code signing de l'exécutable.
 
 > Chaque nouvelle fonctionnalité devra conserver le principe : **aucune vérification manquante n'est conforme**.

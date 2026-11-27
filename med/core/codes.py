@@ -92,10 +92,10 @@ REFERENCE_REGISTRY: dict[str, RegulatoryReference] = {
     ),
     "EN1992-1-1": RegulatoryReference(
         code="EN 1992-1-1",
-        title="Eurocode 2 - Regles generales et regles pour les batiments",
-        scope="Poteaux en beton arme, flexion composée, cisaillement",
+        title="Eurocode 2 - Calcul des structures en beton arme - Regles generales et regles pour les batiments",
+        scope="Poteaux en beton arme, flexion composée, cisaillement ; annexes regionales francaises",
         clause="5 / 6",
-        note="Verifications locales au droit de la fixation non couvertes automatiquement.",
+        note="Present dans la demande de base. Verifications locales au droit de la fixation non couvertes automatiquement.",
     ),
     "EN1992-4": RegulatoryReference(
         code="EN 1992-4",
@@ -110,6 +110,34 @@ REFERENCE_REGISTRY: dict[str, RegulatoryReference] = {
         scope="Appareils de levage, lorsque applicable",
         clause="—",
         note="A utiliser uniquement si le domaine d'application est confirme.",
+    ),
+    "NA_FR": RegulatoryReference(
+        code="Annexes nationales francaises (Eurocodes)",
+        title="Annexes regionales francaises aux Eurocodes",
+        scope="Valeurs regionales des parametres Eurocodes (EC 0 a EC 8)",
+        clause="—",
+        note="Base declarative pour le Maroc sous reserve des zones territoriales. Texte integral non verifie.",
+    ),
+    "MAROC_ZONES": RegulatoryReference(
+        code="Donnees territoriales Maroc (a fournir)",
+        title="Zones sismique, de vent, de neige, de temperature et topographie du site",
+        scope="Parametres locaux a fournir par le maitre d'ouvrage ou le BCT",
+        clause="—",
+        note="Aucune valeur n'est generee par MED. Texte integral non verifie.",
+    ),
+    "RPS2011": RegulatoryReference(
+        code="RPS 2011 (a confirmer)",
+        title="Regles parasismiques applicables au Maroc",
+        scope="Zonage sismique et regles associees, sous reserve de confirmation contractuelle",
+        clause="—",
+        note="Reference a confirmer avec le maitre d'ouvrage / le BCT. Texte integral non verifie.",
+    ),
+    "BAEL91": RegulatoryReference(
+        code="BAEL 91 modifie 99",
+        title="Regles techniques de conception et de calcul des ouvrages et constructions en beton arme",
+        scope="Calcul des poteaux en beton arme selon les regles francaises anterieures aux Eurocodes",
+        clause="—",
+        note="Regles BAEL non implementees dans MED : verifications marquees NON VERIFIE. Texte integral non verifie.",
     ),
     "FEM": RegulatoryReference(
         code="FEM 1.001",

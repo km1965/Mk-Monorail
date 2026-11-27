@@ -94,11 +94,16 @@ def demo_project() -> MonorailProject:
             transversal=0.1,
             longitudinal=0.05,
             justifie=True,
+            bct_confirmation=None,
+            bct_reference="",
             source=DEMO_NOTE,
         ),
         regulatory=RegulatorySettings(
-            national_annex="Maroc - a confirmer",
+            national_annex="Maroc - annexe francaise",
             edition="A confirmer contractuellement",
+            territory="Maroc",
+            base_annex="France",
+            zones_confirmed=False,
             rules=[
                 CombinationRule(kind=CombinationKind.ELU_FONDAMENTALE, gamma_g=1.35, gamma_q=1.5, psi0=0.0, confirmed=True, note=DEMO_NOTE),
                 CombinationRule(kind=CombinationKind.ELS_CARACTERISTIQUE, gamma_g=1.0, gamma_q=1.0, psi0=0.0, psi1=1.0, psi2=1.0, confirmed=True, note=DEMO_NOTE),

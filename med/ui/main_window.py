@@ -34,7 +34,7 @@ import med
 from med.calculations.engine import analyse_project
 from med.core.codes import REFERENCE_REGISTRY
 from med.core.demo import demo_project
-from med.core.enums import VerificationStatus
+from med.core.enums import ConcreteStandard, VerificationStatus
 from med.core.models import MonorailProject
 from med.core.results import CalculationReport
 from med.libraries.materials import CONCRETES, REINFORCEMENTS, STEELS
@@ -68,8 +68,36 @@ class SettingsDialog(QDialog):
         layout = QFormLayout(self)
         self.annex = QComboBox()
         self.annex.setEditable(True)
-        self.annex.addItems([project.regulatory.national_annex, "Maroc - a confirmer", "France - a confirmer"])
+        self.annex.addItems([project.regulatory.national_annex, "Maroc - annexe francaise", "France - annexe francaise"])
         layout.addRow("Annexe nationale", self.annex)
+        self.territory = QComboBox()
+        self.territory.setEditable(True)
+        self.territory.addItems([project.regulatory.territory, "Maroc", "France", "Autre"])
+        layout.addRow("Territoire", self.territory)
+        self.base_annex = QComboBox()
+        self.base_annex.setEditable(True)
+        self.base_annex.addItems([project.regulatory.base_annex, "France", "Autre"])
+        layout.addRow("Base normative", self.base_annex)
+        self.zones: dict[str, QComboBox] = {}
+        for key, label in (
+            ("sismicite", "Zone sismique"),
+            ("vent", "Zone de vent"),
+            ("neige", "Zone de neige"),
+            ("temperature", "Zone de temperature"),
+            ("topographie", "Topographie du site"),
+        ):
+            combo = QComboBox()
+            combo.setEditable(True)
+            combo.addItems([project.regulatory.territorial_zones.get(key, ""), "A fournir"])
+            layout.addRow(label, combo)
+            self.zones[key] = combo
+        self.zones_ok = QCheckBox("Zones territoriales confirmees")
+        self.zones_ok.setChecked(project.regulatory.zones_confirmed)
+        layout.addRow("Zones", self.zones_ok)
+        self.concrete_code = QComboBox()
+        self.concrete_code.addItems([code.value for code in ConcreteStandard])
+        self.concrete_code.setCurrentText(project.concrete.design_code.value)
+        layout.addRow("Norme du beton", self.concrete_code)
         self.edition = QComboBox()
         self.edition.setEditable(True)
         self.edition.addItems([project.regulatory.edition, "A confirmer contractuellement"])
@@ -82,9 +110,15 @@ class SettingsDialog(QDialog):
         self.gamma_q.setEditable(True)
         self.gamma_q.addItems([str(r.gamma_q) for r in project.regulatory.rules])
         layout.addRow("gamma_Q (ELU)", self.gamma_q)
-        self.dynamic_ok = QCheckBox("Coefficients dynamiques justifiés")
+        self.dynamic_ok = QCheckBox("Coefficients dynamiques justifiés (responsabilité utilisateur)")
         self.dynamic_ok.setChecked(project.dynamic.justifie)
         layout.addRow("Dynamique", self.dynamic_ok)
+        self.bct = QComboBox()
+        self.bct.addItems(["Visa BCT en attente", "Confirmé par le BCT", "Rejeté par le BCT"])
+        self.bct.setCurrentIndex(
+            {None: 0, True: 1, False: 2}[project.dynamic.bct_confirmation]
+        )
+        layout.addRow("Contrôle BCT", self.bct)
         self.section_ok = QCheckBox("Propriétés du profilé certifiées")
         self.section_ok.setChecked(project.section.verified)
         layout.addRow("Profilé", self.section_ok)
@@ -101,8 +135,15 @@ class SettingsDialog(QDialog):
 
     def apply(self) -> None:
         self.project.regulatory.national_annex = self.annex.currentText()
+        self.project.regulatory.territory = self.territory.currentText()
+        self.project.regulatory.base_annex = self.base_annex.currentText()
+        self.project.regulatory.territorial_zones = {
+            key: combo.currentText() for key, combo in self.zones.items()
+        }
+        self.project.regulatory.zones_confirmed = self.zones_ok.isChecked()
         self.project.regulatory.edition = self.edition.currentText()
         self.project.regulatory.notes = self.notes.toPlainText()
+        self.project.concrete.design_code = ConcreteStandard(self.concrete_code.currentText())
         for rule in self.project.regulatory.rules:
             if rule.kind.value.startswith("ELU"):
                 try:
@@ -112,6 +153,7 @@ class SettingsDialog(QDialog):
                     pass
             rule.confirmed = True
         self.project.dynamic.justifie = self.dynamic_ok.isChecked()
+        self.project.dynamic.bct_confirmation = {0: None, 1: True, 2: False}[self.bct.currentIndex()]
         self.project.section.verified = self.section_ok.isChecked()
         try:
             self.project.limits.deflection_span_ratio = float(self.limit.currentText()) or None

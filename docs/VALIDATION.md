@@ -4,6 +4,17 @@
 
 Chaque formule implémentée est associée à une référence explicitement déclarée dans `med/core/codes.py`. Lorsque le texte intégral de la norme n'a pas été consulté, la mention `[texte integral non verifie]` est ajoutée au libellé de la référence. MED ne prétend donc jamais avoir vérifié un contenu normatif non disponible.
 
+## 1bis. Références et responsabilités (cadrage utilisateur)
+
+| Sujet | Décision | Traitement dans MED |
+|---|---|---|
+| Catalogues de profilés | Fournis par l'utilisateur | Import CSV existant ; `verified=True` uniquement sur confirmation explicite avec source. Aucune propriété standard générée. |
+| Maroc / annexes | Normalisation française comme base, sauf zones territoriales | `territory`, `base_annex`, `territorial_zones` (sismicité, vent, neige, température, topographie) et `zones_confirmed`. Avertissement tant que les zones ne sont pas confirmées. |
+| Coefficients dynamiques | Saisie sous la responsabilité de l'utilisateur ; vérification et confirmation par le BCT | `justifie` = justification fournie ; `bct_confirmation` = `True` / `False` / en attente. Sans visa `True`, pas de `CONFORME`. |
+| Béton | EC 2 / EN 1992-1-1 (calcul des structures en béton armé) + annexes régionales France ; BAEL 91 modifié 99 en second | `ConcreteStandard` sélectionnable. EC 2 : vérifications simplifiées `NON VÉRIFIÉ`. BAEL : règles non implémentées, `NON VÉRIFIÉ` et avertissement dédié. |
+
+Références ajoutées au registre : `NA_FR`, `MAROC_ZONES`, `RPS2011` (à confirmer contractuellement), `BAEL91`. Elles sont toutes marquées `[texte integral non verifie]` : MED ne prétend pas avoir consulté le texte normatif.
+
 ## 2. Cas de référence du solveur de poutre
 
 | Cas | Charge | Résultat analytique | Résultat MED | Tolérance |
@@ -44,5 +55,7 @@ Ces limitations sont volontairement explicites : aucune vérification manquante 
 
 1. Revue indépendante des formules par un ingénieur Eurocodes.
 2. Comparaison avec au moins trois notes de calcul réelles (poutre, console, ancrage).
-3. Contrôle des annexes nationales applicables au Maroc selon le contrat.
-4. Signature de la version de calcul et archivage SQLite + JSON.
+3. Contrôle des annexes régionales françaises applicables et des zones territoriales marocaines (sismicité, vent, neige, température, topographie) selon le contrat et le visa BCT.
+4. Confirmation BCT des coefficients dynamiques (`bct_confirmation = True`) et des catalogues utilisés.
+5. Choix contractuel entre EC 2 / EN 1992-1-1 + annexes régionales France et BAEL 91 modifié 99.
+6. Signature de la version de calcul et archivage SQLite + JSON.

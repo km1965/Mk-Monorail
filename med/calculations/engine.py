@@ -21,7 +21,7 @@ from med.calculations.steel_checks import (
     check_moment_shear_interaction,
     check_shear,
 )
-from med.core.enums import CombinationKind, VerificationStatus
+from med.core.enums import CombinationKind, ConcreteStandard, VerificationStatus
 from med.core.models import MonorailProject
 from med.core.results import BeamDiagram, CalculationReport, CalculationTrace, VerificationResult
 from med.loads.load_cases import build_load_case
@@ -59,14 +59,32 @@ def analyse_project(
     if uls_rule is None or els_rule is None:
         uls_rule = uls_rule or project.regulatory.rules[0]
         els_rule = els_rule or uls_rule
-    inputs_confirmed = bool(uls_rule.confirmed and project.dynamic.justifie and project.section.verified)
+    bct_ok = project.dynamic.bct_confirmation is True
+    inputs_confirmed = bool(
+        uls_rule.confirmed and project.dynamic.justifie and bct_ok and project.section.verified
+    )
 
     if not project.dynamic.justifie:
-        report.warnings.append("Coefficients dynamiques non justifies : verifications acier marquees NON VERIFIE.")
+        report.warnings.append("Coefficients dynamiques non justifies par l'utilisateur : verifications acier NON VERIFIE.")
+    elif project.dynamic.bct_confirmation is None:
+        report.warnings.append(
+            "Coefficients dynamiques saisis sous la responsabilite de l'utilisateur : visa BCT en attente."
+        )
+    elif project.dynamic.bct_confirmation is False:
+        report.warnings.append("Coefficients dynamiques rejetes par le BCT : verifications acier NON CONFORME.")
     if not project.section.verified:
         report.warnings.append("Proprietes du profile non certifiees : importer une fiche catalogue.")
     if not uls_rule.confirmed:
         report.warnings.append("Coefficients de combinaison non confirmes pour le projet.")
+    if project.regulatory.territory.casefold() == "maroc" and not project.regulatory.zones_confirmed:
+        report.warnings.append(
+            "Maroc : annexe francaise retenue comme base ; zones sismique, vent, neige, temperature et "
+            "topographie a fournir et a confirmer."
+        )
+    if project.concrete.design_code is ConcreteStandard.BAEL91_MOD99:
+        report.warnings.append(
+            "Regles BAEL 91 modifie 99 selectionnees : non implementees dans MED, verifications beton NON VERIFIE."
+        )
     if project.limits.deflection_span_ratio is None and project.limits.deflection_absolute_mm is None:
         report.warnings.append("Limite de fleche non renseignee.")
     if project.variable.poids_palan_kN <= 0 or project.variable.charge_nominale_kN <= 0:

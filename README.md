@@ -123,8 +123,10 @@ Détails : [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Poutre : éléments finis Euler-Bernoulli 2D + degré de liberté de torsion.
 - Signes : `N > 0` traction, `M > 0` sagging, `V = -dM/dx`, `w < 0` flèche descendante.
 - Combinaisons : coefficients `gamma_G`, `gamma_Q`, `psi` **configurables** et confirmés explicitement par projet.
-- Coefficients dynamiques : **fournis par l'utilisateur**, avec source et justification ; sinon les vérifications restent `NON VÉRIFIÉ`.
-- Profilés standards : valeurs préchargées **marquées non certifiées** ; importer une fiche fabricant pour les confirmer.
+- Coefficients dynamiques : **fournis par l'utilisateur** sous sa responsabilité, puis **vérifiés et confirmés par le BCT** (`bct_confirmation`) ; sans visa confirmé, les vérifications acier restent `NON VÉRIFIÉ`.
+- Profilés standards : valeurs préchargées **marquées non certifiées** ; importer le catalogue fourni par l'utilisateur et confirmer `verified=True` avec sa source.
+- Maroc : annexes régionales françaises comme base ; zones **sismique, vent, neige, température et topographie** à fournir puis confirmer (`territorial_zones`, `zones_confirmed`).
+- Béton : **EC 2 / EN 1992-1-1 (calcul des structures en béton armé) + annexes régionales France** (demande de base) ou **BAEL 91 modifié 99** (déclaratif ; règles non implémentées → `NON VÉRIFIÉ`).
 - Références : uniquement celles du registre `med/core/codes.py`, avec clause et limitation « texte intégral non vérifié » lorsque c'est le cas.
 
 ---

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from med.core.codes import reference_label
-from med.core.enums import VerificationStatus
+from med.core.enums import ConcreteStandard, VerificationStatus
 from med.core.models import MonorailProject
 from med.core.results import VerificationResult
 from med.calculations.brackets import BracketForces
@@ -40,6 +40,15 @@ def column_actions(project: MonorailProject, forces: list[BracketForces]) -> Col
 def check_column(project: MonorailProject, actions: ColumnActions) -> list[VerificationResult]:
     """Flexion composee, cisaillement et verification locale."""
     col, concrete, steel = project.column, project.concrete, project.reinforcement
+    use_bael = concrete.design_code is ConcreteStandard.BAEL91_MOD99
+    beton_ref = "BAEL91" if use_bael else "EN1992-1-1"
+    beton_note = (
+        " Regles BAEL 91 modifie 99 non implementees dans MED : verification declarative, NON VERIFIE."
+        if use_bael
+        else ""
+    )
+    nm_clause = "" if use_bael else " §3.1.7/6.1 [texte integral non verifie]"
+    shear_clause = "" if use_bael else " §6.2.2 eq. (6.2.a) [texte integral non verifie]"
     b = col.largeur_mm
     h = col.profondeur_mm
     d = h - concrete.cover_mm - col.diametre_cadre_mm - col.diametre_barre_mm / 2.0
@@ -55,7 +64,7 @@ def check_column(project: MonorailProject, actions: ColumnActions) -> list[Verif
     util_nm = actions.N_kN / N_Rd_kN + abs(actions.M_kNm) / M_Rd_kNm if N_Rd_kN > 0 and M_Rd_kNm > 0 else None
     nm = VerificationResult(
         name="Poteau BA - flexion composee (interaction N-M simplifiee)",
-        reference=reference_label("EN1992-1-1") + " §3.1.7/6.1 [texte integral non verifie]",
+        reference=reference_label(beton_ref) + nm_clause,
         inputs={
             "b_mm": b,
             "h_mm": h,
@@ -73,7 +82,7 @@ def check_column(project: MonorailProject, actions: ColumnActions) -> list[Verif
         criterion=f"N/N_Rd + M/M_Rd = {util_nm:.3f} <= 1" if util_nm is not None else "Section non calculable",
         utilisation=util_nm,
         status=VerificationStatus.NON_VERIFIE,
-        message="Interaction lineaire simplifiee : remplacer par le diagramme d'interaction complet et controler le second ordre.",
+        message="Interaction lineaire simplifiee : remplacer par le diagramme d'interaction complet et controler le second ordre." + beton_note,
     )
 
     rho = min(As / (b * d), 0.02) if b * d > 0 else 0.0
@@ -82,7 +91,7 @@ def check_column(project: MonorailProject, actions: ColumnActions) -> list[Verif
     util_v = actions.V_kN / v_rdc if v_rdc > 0 else None
     shear = VerificationResult(
         name="Poteau BA - cisaillement (formule simplifiee sans armature de cisaillement)",
-        reference=reference_label("EN1992-1-1") + " §6.2.2 eq. (6.2.a) [texte integral non verifie]",
+        reference=reference_label(beton_ref) + shear_clause,
         inputs={"V_Ed_kN": actions.V_kN, "rho": rho, "k": k, "d_mm": d, "fck_MPa": concrete.fck},
         formula="V_Rd,c = CRd,c*k*(100*rho*fck)^(1/3)*b*d ; CRd,c = 0.18/gamma_C",
         substitution=f"V_Rd,c = {v_rdc:.2f} kN",
@@ -91,11 +100,11 @@ def check_column(project: MonorailProject, actions: ColumnActions) -> list[Verif
         criterion=f"V_Ed = {actions.V_kN:.2f} kN <= {v_rdc:.2f} kN",
         utilisation=util_v,
         status=VerificationStatus.NON_VERIFIE,
-        message="Ne prend pas en compte les cadres ni l'influence de l'effort normal : a completer.",
+        message="Ne prend pas en compte les cadres ni l'influence de l'effort normal : a completer." + beton_note,
     )
     local = VerificationResult(
         name="Poteau BA - zone locale au droit de la fixation",
-        reference=reference_label("EN1992-1-1"),
+        reference=reference_label(beton_ref),
         inputs={"epaisseur_poteau_mm": project.geometry.poteau_largeur_mm},
         formula="Verification locale (eclatement, fendage, transfert d'effort)",
         substitution="Non traitee par le calcul global du poteau",
@@ -104,6 +113,6 @@ def check_column(project: MonorailProject, actions: ColumnActions) -> list[Verif
         criterion="Non verifie",
         utilisation=None,
         status=VerificationStatus.DONNEES_INSUFFISANTES,
-        message="La capacite globale du poteau ne garantit pas la resistance locale de la zone d'ancrage.",
+        message="La capacite globale du poteau ne garantit pas la resistance locale de la zone d'ancrage." + beton_note,
     )
     return [nm, shear, local]

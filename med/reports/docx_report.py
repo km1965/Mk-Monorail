@@ -173,6 +173,7 @@ def generate_docx(
             ["Acier", project.steel.name, "—"],
             ["fy", str(project.steel.fy), "MPa"],
             ["Beton", project.concrete.name, "—"],
+            ["Norme beton", project.concrete.design_code.value, "—"],
             ["fck", str(project.concrete.fck), "MPa"],
             ["Armatures", project.reinforcement.name, "—"],
             ["Maillage", "8 elements par intervalle (modifiable)", "—"],
@@ -194,6 +195,15 @@ def generate_docx(
         widths=[3.5, 6.0, 6.0],
     )
     document.add_paragraph(f"Annexe nationale : {project.regulatory.national_annex}. Edition : {project.regulatory.edition}.")
+    document.add_paragraph(
+        f"Territoire : {project.regulatory.territory}. Base normative : {project.regulatory.base_annex}. "
+        f"Zones territoriales : {project.regulatory.territorial_zones}. "
+        f"Confirmees : {project.regulatory.zones_confirmed}."
+    )
+    document.add_paragraph(
+        "Le Maroc suit la normalisation francaise, sous reserve des zones territoriales "
+        "(sismicite, vent, neige, temperature et topographie) fournies et confirmees pour le projet."
+    )
 
     # Chapter 4
     document.add_heading("4. Charges et combinaisons", level=1)
@@ -212,6 +222,10 @@ def generate_docx(
     )
     document.add_paragraph(
         f"Coefficients dynamiques justifis : {project.dynamic.justifie}. Source : {project.dynamic.source or 'non renseignee'}."
+    )
+    document.add_paragraph(
+        "Les coefficients dynamiques sont saisis sous la responsabilite de l'utilisateur. "
+        f"Visa BCT : {project.dynamic.bct_confirmation} ({project.dynamic.bct_reference or 'reference non renseignee'})."
     )
     document.add_paragraph("Les coefficients partiels des actions et les coefficients dynamiques sont appliques separement.")
 
