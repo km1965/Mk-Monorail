@@ -10,6 +10,8 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
@@ -628,3 +630,63 @@ class ResultsTable(QTableWidget):
                     item.setForeground(QColor(color))
                 self.setItem(row, column, item)
         self.resizeColumnsToContents()
+
+
+class VerificationDialog(QDialog):
+    """Fiche detaillee d'une verification : formule, substitution, critere, intrants."""
+
+    def __init__(self, verification: Any, report: Any | None, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle(f"Fiche de vérification — {verification.name}")
+        self.resize(760, 600)
+        layout = QVBoxLayout(self)
+
+        header = QFormLayout()
+        header.addRow("Vérification", QLabel(verification.name))
+        status = QLabel(verification.status.value)
+        color = {
+            VerificationStatus.CONFORME.value: "#2e7d32",
+            VerificationStatus.NON_CONFORME.value: "#c62828",
+        }.get(verification.status.value, "#ef6c00")
+        status.setStyleSheet(f"color: {color}; font-weight: bold;")
+        header.addRow("Statut", status)
+        header.addRow("Référence", QLabel(verification.reference or "—"))
+        result = "—" if verification.result is None else f"{verification.result:.4f} {verification.result_unit}".strip()
+        header.addRow("Résultat", QLabel(result))
+        header.addRow("Critère", QLabel(verification.criterion or "—"))
+        utilisation = "—" if verification.utilisation is None else f"{verification.utilisation:.3f}"
+        header.addRow("Taux d'utilisation", QLabel(utilisation))
+        layout.addLayout(header)
+
+        for title, text in (
+            ("Formule", verification.formula),
+            ("Substitution", verification.substitution),
+        ):
+            layout.addWidget(QLabel(title))
+            view = QPlainTextEdit(str(text or "—"))
+            view.setReadOnly(True)
+            view.setMaximumHeight(90)
+            layout.addWidget(view)
+
+        inputs = verification.inputs or {}
+        layout.addWidget(QLabel("Intrants utilisés"))
+        table = QTableWidget(len(inputs), 2)
+        table.setHorizontalHeaderLabels(["Grandeur", "Valeur"])
+        for row, (key, value) in enumerate(inputs.items()):
+            table.setItem(row, 0, QTableWidgetItem(str(key)))
+            table.setItem(row, 1, QTableWidgetItem(str(value)))
+        table.resizeColumnsToContents()
+        layout.addWidget(table)
+
+        if verification.message:
+            label = QLabel(verification.message)
+            label.setWordWrap(True)
+            layout.addWidget(label)
+        if report is not None:
+            digest = QLabel(f"Empreinte projet : {getattr(report, 'project_digest', '') or '—'}")
+            digest.setStyleSheet("color: #555555;")
+            layout.addWidget(digest)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(self.accept)
+        layout.addWidget(buttons)

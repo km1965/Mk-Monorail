@@ -13,11 +13,13 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
     QLineEdit,
+    QPlainTextEdit,
     QPushButton,
 )
 
 from med.core.enums import VerificationStatus
 from med.ui.main_window import MainWindow
+from med.ui.panels import VerificationDialog
 
 
 @pytest.fixture(scope="module")
@@ -90,6 +92,39 @@ def test_properties_are_editable_without_rebuilding_panel(app: QApplication, tmp
         add_span.click()
         assert len(window.project.geometry.spans_m) == 3
         assert len(window.project.geometry.supports) == 4
+    finally:
+        window.dirty = False
+        window.close()
+
+
+def test_verification_dialog_exposes_traceability(app: QApplication, tmp_path: Path) -> None:
+    """La fiche doit afficher formule, substitution et intrants de la verification."""
+    window = MainWindow(str(tmp_path / "fiche.sqlite3"))
+    try:
+        window.run_calculation()
+        verification = next(v for v in window.report.verifications if v.formula and v.substitution)
+        dialog = VerificationDialog(verification, window.report, window)
+        texts = [view.toPlainText() for view in dialog.findChildren(QPlainTextEdit)]
+        assert verification.formula in texts
+        assert verification.substitution in texts
+        assert dialog.windowTitle().endswith(verification.name)
+        dialog.close()
+    finally:
+        window.dirty = False
+        window.close()
+
+
+def test_position_sweep_is_available(app: QApplication, tmp_path: Path) -> None:
+    """Le parcours du palan est trace a partir de l'enveloppe, sans recalcul."""
+    window = MainWindow(str(tmp_path / "parcours.sqlite3"))
+    try:
+        window.run_calculation()
+        figure = window.position_canvas.figure
+        assert figure.axes
+        assert len(figure.axes[0].lines) >= 2
+        assert "Parcours du palan" in figure.axes[0].get_title()
+        window._go_to_critical_position()
+        assert window.status_message.text().startswith("Palan placé")
     finally:
         window.dirty = False
         window.close()

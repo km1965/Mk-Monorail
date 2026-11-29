@@ -5,7 +5,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+from matplotlib.figure import Figure
+from PySide6.QtCore import QModelIndex, Qt, Signal
 from PySide6.QtGui import QAction, QCloseEvent, QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -15,36 +18,48 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFileDialog,
     QFormLayout,
+    QHBoxLayout,
     QInputDialog,
     QLabel,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
+    QPushButton,
     QSplitter,
-    QTabWidget,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
-from matplotlib.figure import Figure
 
 import med
 from med.calculations.engine import analyse_project
 from med.core.codes import REFERENCE_REGISTRY
 from med.core.demo import demo_project
-from med.core.enums import ConcreteStandard, VerificationStatus
+from med.core.enums import ConcreteStandard
 from med.core.models import MonorailProject
 from med.core.results import CalculationReport
 from med.libraries.materials import CONCRETES, REINFORCEMENTS, STEELS
-from med.libraries.sections import SECTIONS, export_sections_csv, import_sections_csv
+from med.libraries.sections import SECTIONS, import_sections_csv
 from med.persistence.store import ProjectStore
 from med.reports.docx_report import generate_docx
 from med.reports.xlsx_report import generate_xlsx
 from med.ui.model_view import ModelView
-from med.ui.panels import DashboardWidget, PropertyPanel, ResultsTable, TreePanel
-from med.viz.plots import plot_diagrams, plot_envelope, plot_model, save_figure
+from med.ui.panels import (
+    DashboardWidget,
+    PropertyPanel,
+    ResultsTable,
+    TreePanel,
+    VerificationDialog,
+)
+from med.viz.plots import (
+    plot_diagrams,
+    plot_envelope,
+    plot_model,
+    plot_position_sweep,
+    save_figure,
+)
 
 
 def resource_path(relative: str) -> Path:
@@ -283,6 +298,15 @@ class MainWindow(QMainWindow):
         self.envelope_canvas = FigureCanvasQTAgg(Figure(figsize=(9, 4)))
         envelope_layout.addWidget(NavigationToolbar2QT(self.envelope_canvas, envelope_widget))
         envelope_layout.addWidget(self.envelope_canvas)
+        self.position_canvas = FigureCanvasQTAgg(Figure(figsize=(9, 3.6)))
+        envelope_layout.addWidget(NavigationToolbar2QT(self.position_canvas, envelope_widget))
+        envelope_layout.addWidget(self.position_canvas)
+        position_actions = QHBoxLayout()
+        critical_button = QPushButton("Placer le palan au point critique")
+        critical_button.clicked.connect(self._go_to_critical_position)
+        position_actions.addWidget(critical_button)
+        position_actions.addStretch(1)
+        envelope_layout.addLayout(position_actions)
 
         synthesis_widget = QWidget()
         synthesis_layout = QVBoxLayout(synthesis_widget)
@@ -365,6 +389,7 @@ class MainWindow(QMainWindow):
         self.properties.inputError.connect(
             lambda message: self.status_message.setText(f"Valeur refusée : {message}")
         )
+        self.results_table.doubleClicked.connect(self._show_verification_detail)
         self.model_view.positionChanged.connect(self._on_hoist_moved)
         self.calculationFinished.connect(self._on_calculation_finished)
 
@@ -403,6 +428,26 @@ class MainWindow(QMainWindow):
     def _on_hoist_moved(self, position: float) -> None:
         self.status_message.setText(f"Palan déplacé à x = {position:.2f} m")
 
+    def _show_verification_detail(self, index: QModelIndex) -> None:
+        """Ouvre la fiche complete de la verification selectionnee."""
+        if self.report is None or not index.isValid():
+            return
+        row = index.row()
+        if 0 <= row < len(self.report.verifications):
+            dialog = VerificationDialog(self.report.verifications[row], self.report, self)
+            dialog.exec()
+
+    def _go_to_critical_position(self) -> None:
+        """Replace le palan sur la position critique de l'enveloppe calculee."""
+        if self.report is None:
+            return
+        position = self.report.envelope.get("critical_position_m")
+        if position is None:
+            return
+        position = float(position)
+        self.model_view.set_position(position)
+        self.status_message.setText(f"Palan placé à la position critique x={position:.2f} m")
+
     def refresh(self) -> None:
         self.model_view.set_project(self.project)
         self.dashboard.update(self.project, self.report)
@@ -423,11 +468,19 @@ class MainWindow(QMainWindow):
         self.diagram_canvas.figure = figure
         self.diagram_canvas.draw_idle()
         old.clear()
+        plt.close(old)
         old_envelope = self.envelope_canvas.figure
         envelope = plot_envelope(self.report)
         self.envelope_canvas.figure = envelope
         self.envelope_canvas.draw_idle()
         old_envelope.clear()
+        plt.close(old_envelope)
+        old_position = self.position_canvas.figure
+        position = plot_position_sweep(self.report)
+        self.position_canvas.figure = position
+        self.position_canvas.draw_idle()
+        old_position.clear()
+        plt.close(old_position)
 
     def run_calculation(self) -> None:
         try:
@@ -436,7 +489,7 @@ class MainWindow(QMainWindow):
             self.status_message.setText("Calcul en cours...")
             report = analyse_project(self.project)
             self.calculationFinished.emit(report)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - erreur utilisateur affichee
             QMessageBox.critical(self, "Erreur de calcul", str(exc))
             self.status_message.setText("Erreur de calcul")
         finally:
@@ -457,9 +510,8 @@ class MainWindow(QMainWindow):
             self, "Nouveau projet", "Les modifications non enregistrées seront perdues. Continuer ?"
         ) != QMessageBox.StandardButton.Yes:
             return
-        from med.core.models import default_section
         from med.core.enums import MonorailType
-        from med.core.models import Geometry
+        from med.core.models import Geometry, default_section
 
         self.project = MonorailProject(
             section=default_section(),
@@ -501,7 +553,7 @@ class MainWindow(QMainWindow):
                 self.store.update(self.current_project_id, self.project)
             self.dirty = False
             self.status_message.setText(f"Projet enregistré (id={self.current_project_id})")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - erreur utilisateur affichee
             QMessageBox.critical(self, "Enregistrement", str(exc))
 
     def save_project_as(self) -> None:
@@ -529,7 +581,7 @@ class MainWindow(QMainWindow):
             self.refresh()
             self._reload_properties()
             self.status_message.setText(f"Projet importé : {path}")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - erreur utilisateur affichee
             QMessageBox.critical(self, "Import", str(exc))
 
     def show_settings(self) -> None:
@@ -558,7 +610,7 @@ class MainWindow(QMainWindow):
             QMessageBox.information(
                 self, "Import", f"{len(imported)} profilés importés. Ils restent marqués NON certifiés."
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - erreur utilisateur affichee
             QMessageBox.critical(self, "Import du catalogue", str(exc))
 
     def export_docx(self) -> None:
@@ -574,7 +626,7 @@ class MainWindow(QMainWindow):
             for figure in figures.values():
                 figure.clear()
             self.status_message.setText(f"Rapport Word généré : {path}")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - erreur utilisateur affichee
             QMessageBox.critical(self, "Rapport Word", str(exc))
 
     def export_xlsx(self) -> None:
@@ -589,7 +641,7 @@ class MainWindow(QMainWindow):
             if self.current_project_id is not None:
                 self.store.save_report(self.current_project_id, self.report.as_dict())
             self.status_message.setText(f"Classeur Excel généré : {path}")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - erreur utilisateur affichee
             QMessageBox.critical(self, "Classeur Excel", str(exc))
 
     def export_figures(self) -> None:
@@ -604,13 +656,14 @@ class MainWindow(QMainWindow):
                 "modele": plot_model(self.project),
                 "diagrammes": plot_diagrams(self.report),
                 "enveloppe": plot_envelope(self.report),
+                "parcours_palan": plot_position_sweep(self.report),
             }
             written: list[str] = []
             for name, figure in figures.items():
                 written.extend(save_figure(figure, Path(directory) / name))
                 figure.clear()
             self.status_message.setText(f"{len(written)} graphiques exportés dans {directory}")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - erreur utilisateur affichee
             QMessageBox.critical(self, "Graphiques", str(exc))
 
     def about(self) -> None:

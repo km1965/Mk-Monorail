@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")  # rendu sans fenetre, reutilisable en GUI et en rapport
 import matplotlib.pyplot as plt
 import numpy as np
@@ -91,6 +92,45 @@ def plot_envelope(report: CalculationReport) -> plt.Figure:
         ax1.grid(color=_COLORS["grid"], lw=0.6)
         ax1.legend(fontsize=8)
     ax1.set_title("Enveloppe des sollicitations mobiles")
+    return fig
+
+
+def plot_position_sweep(report: CalculationReport) -> plt.Figure:
+    """Demande relative et fleche en fonction de la position du palan.
+
+    Courbe de lecture : elle ne recalcule rien et derive la demande de l'enveloppe
+    deja produite par le moteur (resistance supposee constante le long de la poutre).
+    """
+    rows = report.envelope.get("rows", [])
+    fig, ax = plt.subplots(figsize=(10, 3.6), constrained_layout=True)
+    if rows:
+        x = [float(row["x_m"]) for row in rows]
+        demand = [max(abs(float(row["M_max_kNm"])), abs(float(row["M_min_kNm"]))) for row in rows]
+        peak = max(demand) if demand else 0.0
+        relative = [100.0 * value / peak for value in demand] if peak > 0 else [0.0] * len(rows)
+        ax.plot(x, relative, color=_COLORS["beam"], lw=2.0, label="Demande relative [% du max]")
+        ax.fill_between(x, 0.0, relative, color=_COLORS["beam"], alpha=0.15)
+        critical = report.envelope.get("critical_position_m")
+        if critical is not None:
+            nearest = min(range(len(x)), key=lambda i: abs(x[i] - float(critical)))
+            ax.axvline(float(critical), color="green", ls="--", lw=1.2,
+                       label=f"Position critique x={float(critical):.2f} m")
+            ax.plot(x[nearest], relative[nearest], marker="o", ms=7, color="green")
+        ax2 = ax.twinx()
+        ax2.plot(x, [float(row["fleche_mm"]) for row in rows], color=_COLORS["support"],
+                 lw=1.2, ls="-.", label="Fleche enveloppe [mm]")
+        ax2.set_ylabel("Fleche enveloppe [mm]", color=_COLORS["support"])
+        ax.set_xlabel("Position du palan x [m]")
+        ax.set_ylabel("Demande relative [%]")
+        ax.grid(color=_COLORS["grid"], lw=0.6)
+        lines = ax.get_lines() + ax2.get_lines()
+        ax.legend(lines, [line.get_label() for line in lines], fontsize=8, loc="upper right")
+        ax.text(
+            0.01, 0.96,
+            "Lecture : enveloppe existante, resistance supposee constante (aucun recalcul).",
+            transform=ax.transAxes, va="top", fontsize=7, color="#555555",
+        )
+    ax.set_title("Parcours du palan - demande et fleche")
     return fig
 
 

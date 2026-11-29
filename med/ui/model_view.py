@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 
 from med.core.models import MonorailProject
 from med.viz.plots import plot_model
@@ -68,7 +69,7 @@ class ModelView(QWidget):
             return
         length = max(self._project.geometry.total_length_m, 1e-6)
         self._slider.blockSignals(True)
-        self._slider.setValue(int(round(position_m / length * 1000.0)))
+        self._slider.setValue(round(position_m / length * 1000.0))
         self._slider.blockSignals(False)
         self._position_label.setText(f"x = {position_m:.2f} m")
         self.redraw(position_m)
@@ -83,3 +84,4 @@ class ModelView(QWidget):
         self._canvas.draw_idle()
         if old_figure is not None and old_figure is not figure:
             old_figure.clear()
+            plt.close(old_figure)
