@@ -223,16 +223,16 @@ class LibrariesDialog(QDialog):
         row = self.section_table.currentRow()
         if row >= 0 and hasattr(self, "catalogue"):
             section = list(self.catalogue.values())[row]
-            self.project.section = section
-        name = STEELS.get(self.project.steel.name)
-        if name:
-            self.project.steel = name
+            self.project.section = section.model_copy(deep=True)
+        steel = STEELS.get(self.project.steel.name)
+        if steel:
+            self.project.steel = steel.model_copy(deep=True)
         concrete = CONCRETES.get(self.project.concrete.name)
         if concrete:
-            self.project.concrete = concrete
+            self.project.concrete = concrete.model_copy(deep=True)
         rebar = REINFORCEMENTS.get(self.project.reinforcement.name)
         if rebar:
-            self.project.reinforcement = rebar
+            self.project.reinforcement = rebar.model_copy(deep=True)
 
 
 class MainWindow(QMainWindow):
@@ -256,6 +256,7 @@ class MainWindow(QMainWindow):
         self._connect()
         self._load_style()
         self.refresh()
+        self._reload_properties()
 
     # ---------------------------------------------------------------- UI
     def _build_ui(self) -> None:
@@ -360,6 +361,10 @@ class MainWindow(QMainWindow):
     def _connect(self) -> None:
         self.tree.currentItemChanged.connect(lambda *_: self._on_tree_changed())
         self.properties.dataChanged.connect(self._on_data_changed)
+        self.properties.layoutChanged.connect(self._on_layout_changed)
+        self.properties.inputError.connect(
+            lambda message: self.status_message.setText(f"Valeur refusée : {message}")
+        )
         self.model_view.positionChanged.connect(self._on_hoist_moved)
         self.calculationFinished.connect(self._on_calculation_finished)
 
@@ -371,15 +376,29 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------ actions
     def _on_tree_changed(self) -> None:
         self.properties.collect()
+        self._reload_properties()
+
+    def _reload_properties(self) -> None:
+        """Reconstruit le panneau uniquement quand la structure du projet change."""
         self.properties.set_project(self.project, self.tree.current_key())
 
     def _on_data_changed(self) -> None:
+        """Applique la saisie sans reconstruire le panneau sous les doigts."""
+        self.status_message.setText("Données modifiées - relancer le calcul (F5)")
         self.properties.collect()
         self.dirty = True
-        self.status_message.setText("Données modifiées - relancer le calcul (F5)")
+        self.dashboard.update(self.project, self.report)
+        if self.tree.current_key() == "geometrie":
+            self.model_view.set_project(self.project)
+
+    def _on_layout_changed(self) -> None:
+        """Ajout/suppression d'éléments : le panneau doit être reconstruit."""
+        self.status_message.setText("Structure modifiée - relancer le calcul (F5)")
+        self.properties.collect()
+        self.dirty = True
+        self._reload_properties()
+        self.dashboard.update(self.project, self.report)
         self.model_view.set_project(self.project)
-        self.properties.set_project(self.project, self.tree.current_key())
-        self.refresh()
 
     def _on_hoist_moved(self, position: float) -> None:
         self.status_message.setText(f"Palan déplacé à x = {position:.2f} m")
@@ -387,7 +406,6 @@ class MainWindow(QMainWindow):
     def refresh(self) -> None:
         self.model_view.set_project(self.project)
         self.dashboard.update(self.project, self.report)
-        self.properties.set_project(self.project, self.tree.current_key())
         if self.report is None:
             self.results_table.setRowCount(0)
             self.warnings_view.setPlainText("")
@@ -453,6 +471,7 @@ class MainWindow(QMainWindow):
         self.dirty = False
         self.status_state.setText("Non calculé")
         self.refresh()
+        self._reload_properties()
 
     def open_project(self) -> None:
         projects = self.store.list_projects()
@@ -470,6 +489,7 @@ class MainWindow(QMainWindow):
         self.dirty = False
         self.status_state.setText("Non calculé")
         self.refresh()
+        self._reload_properties()
         self.status_message.setText(f"Projet {project_id} ouvert")
 
     def save_project(self) -> None:
@@ -507,6 +527,7 @@ class MainWindow(QMainWindow):
             self.project = self.store.load(self.current_project_id)
             self.report = None
             self.refresh()
+            self._reload_properties()
             self.status_message.setText(f"Projet importé : {path}")
         except Exception as exc:
             QMessageBox.critical(self, "Import", str(exc))
@@ -516,6 +537,7 @@ class MainWindow(QMainWindow):
         if dialog.exec() == QDialog.DialogCode.Accepted:
             dialog.apply()
             self.dirty = True
+            self._reload_properties()
             self.status_message.setText("Paramètres mis à jour")
 
     def show_libraries(self) -> None:
@@ -523,6 +545,7 @@ class MainWindow(QMainWindow):
         if dialog.exec() == QDialog.DialogCode.Accepted:
             dialog.apply()
             self.refresh()
+            self._reload_properties()
             self.status_message.setText("Bibliothèque appliquée au projet")
 
     def import_catalogue(self) -> None:
